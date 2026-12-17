@@ -1,0 +1,21 @@
+k roots n_min n_max full_max sum_pruned
+0 2 1 1 1 2
+1 6 1 2 2 8
+2 18 1 3 3 32
+3 54 1 4 5 128
+4 162 2 6 7 512
+5 486 2 8 10 2048
+6 1458 3 10 14 8192
+7 4374 4 14 20 32768
+8 13122 5 18 26 131072
+9 39366 6 24 36 524288
+10 118098 9 32 48 2097152
+11 354294 11 42 64 8388608
+direct and periodic inverse tree checks 468
+integer partition inequalities 276876
+target recovered_inputs diagonal_packets corrected_packets
+1 2401 9 4793
+4 2401 5 4797
+-2 2401 5 4797
+-17 2401 2 4800
+first a with N > 3^(2a+2) is 131

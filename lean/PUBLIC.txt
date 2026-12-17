@@ -1,0 +1,36 @@
+def ApplegateLagarias.T : ℤ → ℤ :=
+fun x => if Even x then x / 2 else (3 * x + 1) / 2
+def ApplegateLagarias.count : ℕ → ℤ → ℕ :=
+fun k a => {x | ApplegateLagarias.T^[k] x = a}.ncard
+def ApplegateLagarias.countStar : ℕ → ℤ → ℕ :=
+fun k a => {x | ApplegateLagarias.T^[k] x = a ∧ ¬3 ∣ x}.ncard
+def ApplegateLagarias.leaves : ℕ → ℤ → ℕ :=
+fun x x_1 => Nat.brecOn (motive := fun x => ℤ → ℕ) x ApplegateLagarias.leaves._f x_1
+def ApplegateLagarias.periodTotals : ℕ → Set ℕ :=
+fun k => {m | ∃ a < 3 ^ (k + 1), ¬3 ∣ a ∧ ApplegateLagarias.leaves k ↑a = m}
+ApplegateLagarias.finite (k : ℕ) (a : ℤ) :
+  {x | ApplegateLagarias.T^[k] x = a}.Finite ∧ {x | ApplegateLagarias.T^[k] x = a ∧ ¬3 ∣ x}.Finite
+ApplegateLagarias.extrema_attained (k : ℕ) :
+  IsLeast (ApplegateLagarias.totals k) (sInf (ApplegateLagarias.totals k)) ∧
+    IsGreatest (ApplegateLagarias.totals k) (sSup (ApplegateLagarias.totals k))
+ApplegateLagarias.uniform (ε : ℝ) (hε : 0 < ε) :
+  ∃ k₀,
+    ∀ k ≥ k₀,
+      ∀ (a : ℤ),
+        ¬3 ∣ a →
+          |↑(ApplegateLagarias.countStar k a) ^ (↑k)⁻¹ - 4 / 3| < ε ∧
+            |↑(ApplegateLagarias.count k a) ^ (↑k)⁻¹ - 4 / 3| < ε
+ApplegateLagarias.conjecture_B (a : ℤ) (ha : ¬3 ∣ a) :
+  Tendsto (fun k => ↑(ApplegateLagarias.count k a) ^ (↑k)⁻¹) atTop (𝓝 (4 / 3))
+ApplegateLagarias.conjecture_C :
+  Tendsto (fun k => ↑(sInf (ApplegateLagarias.totals k)) ^ (↑k)⁻¹) atTop (𝓝 (4 / 3)) ∧
+    Tendsto (fun k => ↑(sSup (ApplegateLagarias.totals k)) ^ (↑k)⁻¹) atTop (𝓝 (4 / 3))
+ApplegateLagarias.leaves_eq (k : ℕ) (a : ℤ) (ha : ¬3 ∣ a) :
+  ApplegateLagarias.leaves k a = ApplegateLagarias.countStar k a
+ApplegateLagarias.conjecture_C_by_leaves :
+  Tendsto (fun k => ↑(sInf (ApplegateLagarias.periodTotals k)) ^ (↑k)⁻¹) atTop (𝓝 (4 / 3)) ∧
+    Tendsto (fun k => ↑(sSup (ApplegateLagarias.periodTotals k)) ^ (↑k)⁻¹) atTop (𝓝 (4 / 3))
+'ApplegateLagarias.uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ApplegateLagarias.conjecture_B' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ApplegateLagarias.conjecture_C' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ApplegateLagarias.conjecture_C_by_leaves' depends on axioms: [propext, Classical.choice, Quot.sound]

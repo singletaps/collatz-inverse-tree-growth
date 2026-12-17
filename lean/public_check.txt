@@ -1,0 +1,32 @@
+import Ternary
+open Filter
+open scoped Topology
+
+#print ApplegateLagarias.T
+#print ApplegateLagarias.count
+#print ApplegateLagarias.countStar
+#print ApplegateLagarias.leaves
+#print ApplegateLagarias.periodTotals
+#check ApplegateLagarias.finite
+#check ApplegateLagarias.extrema_attained
+#check ApplegateLagarias.uniform
+#check ApplegateLagarias.conjecture_B
+#check ApplegateLagarias.conjecture_C
+#check ApplegateLagarias.leaves_eq
+#check ApplegateLagarias.conjecture_C_by_leaves
+#print axioms ApplegateLagarias.uniform
+#print axioms ApplegateLagarias.conjecture_B
+#print axioms ApplegateLagarias.conjecture_C
+#print axioms ApplegateLagarias.conjecture_C_by_leaves
+
+-- Test the complete quantifiers without using any project-defined
+-- notation, count, predicate or map anywhere in the checked type.
+example (ε : ℝ) (hε : 0 < ε) :
+    ∃ K : ℕ, ∀ k ≥ K, ∀ t : ℤ, ¬(3 : ℤ) ∣ t →
+      |({x : ℤ |
+        (fun y : ℤ => if Even y then y/2 else (3*y+1)/2)^[k] x = t ∧ ¬(3:ℤ) ∣ x}.ncard : ℝ)
+        ^(k : ℝ)⁻¹ - 4/3| < ε ∧
+      |({x : ℤ |
+        (fun y : ℤ => if Even y then y/2 else (3*y+1)/2)^[k] x = t}.ncard : ℝ)
+        ^(k : ℝ)⁻¹ - 4/3| < ε :=
+  ApplegateLagarias.uniform ε hε

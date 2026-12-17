@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use or reference this proof or Lean 4 formalization, please cite it as below."
+type: software
+title: "Uniform Growth of Collatz Inverse Trees: Lean 4 Formalization of Applegate–Lagarias Conjectures B and C"
+version: "1.0.0"
+date-released: "2026-12-17"
+license: MIT
+repository-code: "https://github.com/singletaps/collatz-inverse-tree-growth"
+authors:
+  - name: "singletaps"
+keywords:
+  - "Lean 4"
+  - "formal verification"
+  - "number theory"
+  - "Collatz conjecture"
+  - "3x+1 problem"
+  - "Applegate-Lagarias conjectures"
+  - "inverse trees"
+abstract: >-
+  Complete end-to-end Lean 4 (v4.36.0 / Mathlib v4.36.0) formalization and
+  accompanying mathematical manuscript proving uniform exponential growth
+  A_k(t), A_k*(t) = (4/3)^{k + o(k)} for the depth-k preimage counts (both full
+  and pruned of multiples of 3) of the shortcut Collatz map T(x) = x/2 (x even),
+  (3x+1)/2 (x odd) uniformly across all integer targets t not divisible by 3.
+  This establishes the exponential growth assertions of Conjectures B and C of
+  Applegate and Lagarias (Math. Comp., 1995), including negative, periodic, and
+  depth-varying targets. Verified across 68 Lean files (10,323 lines, 66
+  implementation modules) with zero sorry, zero warnings, standard axioms only
+  [propext, Classical.choice, Quot.sound] across all 500 public theorems, and
+  per-module leanchecker kernel replay.

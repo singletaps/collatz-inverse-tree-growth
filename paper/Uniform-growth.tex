@@ -1,0 +1,865 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[a4paper,top=26mm,bottom=26mm,left=26mm,right=26mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,graphicx,xcolor}
+\definecolor{ink}{RGB}{22,48,73}
+\definecolor{accent}{RGB}{0,97,104}
+\usepackage[colorlinks=true,linkcolor=accent,citecolor=accent,urlcolor=accent]{hyperref}
+\hypersetup{pdftitle={Uniform growth of Collatz inverse trees},pdfauthor={Research draft}}
+\pagestyle{empty}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\OO}{\mathcal O}
+\newcommand{\UU}{\mathcal U}
+\newcommand{\FF}{\mathcal F}
+\newcommand{\EE}{\mathcal E}
+\newcommand{\CC}{\mathcal C}
+\newcommand{\WW}{\mathcal W}
+\newcommand{\HH}{\mathcal H}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\ga}{\gamma}
+\newcommand{\la}{\lambda}
+\newcommand{\sect}[1]{\section[#1]{\color{ink}#1}}
+\newcommand{\sub}[1]{\subsection[#1]{\color{ink}#1}}
+\newcommand{\dist}{\operatorname{dist}}
+\setlength{\parindent}{1.12em}
+\setlength{\parskip}{2pt}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\baselinestretch}{1.13}
+\raggedbottom
+\clubpenalty=7500
+\widowpenalty=7500
+
+\newcommand{\ZZ}{\mathcal Z}
+\newcommand{\RR}{\mathcal R}
+\newcommand{\LL}{\mathcal L}
+\newcommand{\ent}{\mathsf H}
+\newcommand{\kl}{\mathsf D}
+\newcommand{\mi}{\mathsf I}
+\newcommand{\B}{\mathcal B}
+\newcommand{\TV}{\mathrm{TV}}
+\newcommand{\Us}{\mathsf U}
+\newcommand{\supp}{\mathrm{supp}}
+\newcommand{\A}{\mathcal A}
+\begin{document}
+\noindent{\sffamily\bfseries\color{accent}\small NUMBER THEORY \quad / \quad DRAFT WITH LEAN 4 PROOFS \quad / \quad 17 DECEMBER 2026\par}
+\vspace{10pt}
+\noindent{\fontsize{23}{27}\selectfont\bfseries\color{ink}Uniform growth of Collatz\\inverse trees\par}
+\vspace{7pt}
+\noindent{\large\color{accent}A uniform moment estimate and a deterministic lower bound\par}
+\vspace{10pt}
+
+\noindent\textbf{Abstract.}
+We obtain the exponential rates of the inverse trees in
+Conjectures B and C of Applegate and Lagarias \cite{al}.
+The main difficulty is a lower bound uniform in the target.
+We use pairs of independent input coordinates as rows and
+columns of a finite array. A ternary congruence assigns an
+extra cost to mismatched labels. A power inequality bounds
+the cost over an adaptive tree of rectangles. A bound on
+the concentration of each side of a terminal rectangle
+then gives the required number of distinct sources. The
+main statements have accompanying Lean 4 proofs. The work
+has not undergone independent peer review.
+
+\sect{Statement}
+Let $T(x)=x/2$ for even $x$ and $T(x)=(3x+1)/2$ for odd $x$.
+Write
+\[
+ A_k(t)=\#\{x\in\Z:T^kx=t\},\qquad
+ A_k^*(t)=\#\{x\in\Z:T^kx=t,\ 3\nmid x\}.
+\]
+A positive endpoint has only positive preimages. Visits before
+the horizon are allowed, including returns to a cycle.
+\begin{theorem}\label{main}
+Uniformly over integers $t$ prime to three,
+\[
+           A_k^*(t)=(4/3)^{k+o(k)},\qquad
+           A_k(t)=(4/3)^{k+o(k)}.                              \tag{1}
+\]
+More precisely, for every $\epsilon>0$ and every sufficiently
+large $k$, independently of $t$,
+\[
+             (4/3)^k3^{-\epsilon k}\le A_k^*(t)
+                  \le A_k(t)\le (4/3)^k3^{\epsilon k}.
+\]
+\end{theorem}
+The constants in the threshold for $k$ may be very large.
+We use base-three logarithms throughout.
+
+\newpage
+\sub{Extrema and fixed targets}
+
+If $3\mid t$, the only inverse operation is doubling.
+Otherwise let $N^-(k)$ and $N^+(k)$ denote respectively
+the least and greatest $A_k^*(t)$ among all integer unit
+targets, meaning $3\nmid t$. Both extrema are attained,
+as verified below. The statement implies
+\[
+ \lim_{k\to\infty} A_k(t)^{1/k}=\frac43\quad (3\nmid t),
+ \qquad
+ \lim_{k\to\infty} N^\pm(k)^{1/k}=\frac43.                       \tag{2}
+\]
+These are the two conjectures as formulated in \cite{al}.
+The last partial sum in each of (2.9) and (2.10) there
+is the sum over all leaf weights, so it gives the extremum
+of the total count. An inverse path that ever reached a
+multiple of three could thereafter only double. Thus keeping
+unit leaves agrees with pruning such nodes along the way.
+
+The stronger conjecture C$'$ concerns bounded factors at the
+critical rate. Our estimates allow subexponential factors.
+We derive no assertion about forward escape, nontrivial cycles
+or the total density of an orbit's predecessors below a given
+height.
+
+\sub{Organization}
+
+Sections 2--4 give the arithmetic and a common concentration
+estimate. Its two applications are quite different. For the
+upper bound, we give a probabilistic weight to each legal
+word, with constants uniform in the alphabet cutoff. For
+the lower bound we fix the entire sequence of division
+counts and one of two inputs. We need the same exponent
+uniformly over both choices, including very expensive ones.
+
+Sections 5--7 give the counting argument and the passage
+to all large times. Section 8 records the signed extension
+and the Lean statements. The reader interested in the new
+lower bound can start at Section 5, using the conclusion
+of the scheduled-word estimate in Section 4.
+
+\newpage
+\sect{Words and exact arithmetic}
+For a word $v=(e_1,\ldots,e_n)$ of positive integers in
+\emph{inverse} order set $s_i=e_1+\cdots+e_i$, $s=s_n$ and
+\[
+ B(v)=\sum_{i=1}^n3^{i-1}2^{-s_i},\qquad
+ C(v)=2^s B(v)=\sum_{i=1}^n3^{i-1}2^{s-s_i}.
+\]
+Use zero for both sums on the empty word. All modular
+fractions have denominator a power of two. For concatenation,
+\[
+       B(vw)=B(v)+3^n2^{-s}B(w).                               \tag{3}
+\]
+An inverse even step doubles the state. An inverse odd step
+sends $y$ to $(2y-1)/3$ when integral. Group the doublings
+before each inverse odd step with that step. The letter $e_i$
+counts the size of the group. A final string of doublings
+fills the unused budget $k-s$.
+
+\begin{lemma}\label{words}
+All the groups of $v$ are legal at $t$ if and only if
+$t\equiv B(v)\pmod{3^n}$. The state before the final doublings is
+\[
+                    u=2^s(t-B(v))/3^n.                          \tag{4}
+\]
+In particular $t\equiv B(v)+3^n2^{-s}\pmod{3^{n+1}}$ forces
+$u\equiv1\pmod3$. For fixed $n,s$ the integers $C(v)$ are
+distinct and satisfy $0\le C(v)<2^s3^n$.
+\end{lemma}
+\begin{proof}
+The first trit tests $2^{e_1}t\equiv1\pmod3$. When this holds,
+the new integer is odd. Subtract the first summand and apply
+(3) inductively. This proves necessity, sufficiency and (4).
+The size bound follows by summing a geometric progression.
+For $n\ge2$, the two-adic valuation of $C(v)-3^{n-1}$ is
+$e_n$, since the next term has odd coefficient and all
+earlier terms have another factor of two. Divide the difference
+by $2^{e_n}$ and repeat. The total recovers the first letter.
+\end{proof}
+The empty word is legal and gives $2^kt$. Distinct words give
+distinct sources since the parity sequence is read back from
+the forward orbit. No sign assumption on $t$ is needed.
+
+\newpage
+\sect{A uniform convolution estimate}
+Let $G_m=\Z/3^m\Z$, with digits read from low to high. For
+$q>1$ write $Z_q(a)=\sum a(x)^q$ and $a^{[q]}(x)=a(x)^q/Z_q(a)$.
+Let $\ent,\kl,\mi$ denote entropy, relative entropy and mutual
+information in base three. For a probability law $P$ supported
+on the support of $a$ we use
+\[
+ \ent(P)+q\E_P\log a=\log Z_q(a)-\kl(P\Vert a^{[q]}).          \tag{5}
+\]
+This follows by expansion. Zero-mass terms contribute zero.
+
+\begin{lemma}\label{flat}
+For each $m$ consider a nonempty family of laws $a$ on $G_m$.
+Suppose for some $0\le\sigma<q-1$ that uniformly
+\[
+ \log Z_q(a)\le-\sigma m+o(m).
+\]
+Suppose also that for every positive-mass prefix, the
+conditional law $a_i$ of any next $D$ digits within the word
+satisfies
+\[
+ \log Z_q(a_i)\le-\sigma D+o(D),                               \tag{6}
+\]
+uniformly in the length, offset, law and prefix.
+Then for each $0<\omega\le1$ there is $c>0$ such that for all
+large $m$ and all $b$ with $\max b\le3^{-\omega m}$,
+\[
+                      Z_q(a*b)\le3^{-(\sigma+c)m}.             \tag{7}
+\]
+One may first apply a translation and a unit multiplier to
+$a$.
+\end{lemma}
+\begin{proof}
+An affine change can be undone on the sum by changing scale
+on $b$. If the claim fails, take a sequence $m\to\infty$
+with $\log Z_q(a*b)=-\sigma m+o(m)$ by convexity. Put $d=a*b$
+and give $(X,Y)$ the law
+\[
+ Q(x,y)=a(x)b(y)d(x+y)^{q-1}/Z_q(d),\qquad Z=X+Y .
+\]
+Then $Q_Z=d^{[q]}$. Conditional on a sum of positive mass the
+law of the pair is the product law conditioned on that sum.
+
+\newpage
+Consequently
+$\kl(Q\Vert a\otimes b)=\kl(Q_Z\Vert d)$. Using (5) and the
+chain rule for relative entropy yields
+\[
+\begin{aligned}
+ \log\frac{Z_q(a)}{Z_q(d)}
+ &=\kl(Q_X\Vert a^{[q]})+q\kl(Q_Y\Vert b)\\
+ &\quad+\mi(X;Y)+(q-1)\mi(Z;Y).
+\end{aligned} \tag{8}
+\]
+Indeed $\log Z_q(d)=-(q-1)\ent(Z)-q\kl(Q\Vert a\otimes b)$
+and $\ent(Z)-\ent(X)=\mi(Z;Y)-\mi(X;Y)$.
+The left side is $o(m)$, so each term on the right is $o(m)$.
+Also $\ent(Y\mid X)\ge\omega m-o(m)$ by the bound on $b$.
+
+For any partition into consecutive blocks write $X_i,Y_i,Z_i$
+for their digits and $P_i$ for both pasts. We use
+\[
+ \sum_i\mi(X_i;Y_i\mid P_i)\le\mi(X;Y),\qquad
+ \sum_i\mi(Z_i;Y_i\mid P_i)\le\mi(Z;Y).
+\]
+For the first inequality expand the mutual information on
+the left into two marginal entropies minus a joint entropy.
+The joint terms add exactly and each marginal sum is at most
+the respective full entropy. For the second inequality the
+two pasts of $X,Y$ determine those of $Z,Y$ and conversely.
+Within a block the incoming carry is a known translation.
+
+Put $\Delta=q-1-\sigma$ and $\xi=\Delta/(2(q-1))$. Fix $D$
+so large that (6) is at most $-(\sigma-\omega\Delta/64)D$.
+For any joint law of $U,V$ on $G_D$, there is a
+$\kappa=\kappa(D,\omega,\xi)>0$ such that
+\[
+\begin{gathered}
+ \ent(V\bmod3)\ge\omega/4,\quad
+ \mi(U;V)+\mi(U+V;V)\le\kappa\\
+                  \Longrightarrow\quad\ent(U)\ge(1-\xi)D .
+\end{gathered}
+\]
+If both informations vanish, the translates of the law of
+$U$ by the support of $V$ all coincide. Two support points
+differ by a unit, generating $G_D$. Thus $U$ is uniform.
+Compactness of the probability simplex and continuity of
+entropy prove the quantitative assertion.
+
+\newpage
+For each trit $j$ let $u_j$ be its $Y$ entropy conditional on
+both pasts. Then $\sum_j u_j\ge\ent(Y\mid X)$. Partition into
+blocks of length $D$ with an initial offset in
+$\{0,\ldots,D-1\}$, treating the two incomplete pieces as
+separate blocks. Over all offsets each position up to $m-D$
+starts one full block. For some offset the mean of $u_j$
+over full block starts is at least $3\omega/4$ for large $m$.
+
+Choose a full block uniformly and draw both pasts under $Q$.
+With probability at least $\omega/2$ the conditional first
+$Y$ digit entropy is at least $\omega/4$, since it is bounded
+by one. The mean sum of conditional block mutual informations
+is $o(1)$ by (8) and the chain inequalities, as $D$ is fixed.
+Hence with probability at least $\omega/4$ the conditional
+law $P$ of the $X$ block given both pasts has
+$\ent(P)\ge(1-\xi)D$. Here the fixed carry has no effect.
+
+Against the conditional law $a_i$ given only the $X$ past,
+the score satisfies
+\[
+ \ent(P)+q\E_P\log a_i
+  \le\min\{\log Z_q(a_i),-(q-1)\ent(P)\}
+\]
+by (5) and nonnegativity of relative entropy. The first
+bound always applies. The second gives $-(\sigma+\Delta/2)D$
+on the event above. The end pieces have nonpositive scores.
+Summing expected scores therefore gives at most
+$-(\sigma+\omega\Delta/16)m+O(D)$.
+
+On the other hand the log terms telescope and the entropy
+terms sum to at least $\ent(X\mid Y)$. The same sum is at least
+\[
+\begin{aligned}
+ \ent(X\mid Y)+q\E\log a(X)
+ &=\log Z_q(a)-\kl(Q_X\Vert a^{[q]})-\mi(X;Y)\\
+ &=-\sigma m+o(m).
+\end{aligned}
+\]
+This contradiction proves the lemma.
+\end{proof}
+The family need not be stationary. Uniformity of the
+conditional bound for unaligned blocks in (6) is essential.
+
+\newpage
+\sect{Two applications of the same moment bound}
+
+We give the shared argument before specifying the two
+families of input words. Fix $d\ge1$. At length $n$ a model
+outputs a residue modulo $3^{dn}$. A model can carry an
+arbitrary schedule. At any aligned cut after $n$ letters the
+low digits have the corresponding prefix law. Conditional
+on the whole input prefix, the next $dm$ digits have the law
+of an affine image of a fresh $m$-letter model, whose slope
+is a unit. For fixed prefix and schedule, the shifts account
+for the known carry. No distribution on schedules is used.
+
+Fix $q>1$. Let $F_n$ be the supremum of $Z_q$ over all
+models at that length, including all schedules. By conditioning
+on the low output, mixing over the possible input prefixes
+and using convexity,
+\[
+ F_{n+m}\le F_nF_m,\qquad
+ \sigma=\lim_{n\to\infty}\frac{-\log F_n}{dn}\in[0,q-1].
+\]
+The limit follows from subadditivity of $\log F_n$.
+One may equivalently take the supremum of exponents
+$\beta\le q-1$ valid for all sufficiently large lengths.
+The formal proof uses this second definition.
+
+Condition (6) holds including at unaligned positions.
+For a window starting at trit $i$ of length $D\ge2d$, put
+$u=d\lceil i/d\rceil$ and $v=d\lfloor(i+D)/d\rfloor$.
+Condition additionally on the input before $u$.
+All digits up to $u$ are now fixed. The next $v-u$ digits
+form an affine image of a fresh model with $(v-u)/d$ letters.
+Dropping any final digits past $v$ can only increase
+$Z_q$. Mix over the extra conditioning and use
+$v-u\ge D-2d$. This proves the uniform window bound.
+We apply Lemma~\ref{flat} along the aligned lengths. The
+proof of that lemma works along any sequence of lengths
+tending to infinity.
+
+\newpage
+\sub{Separation at a longer scale}
+
+We now give a sufficient condition for $\sigma=q-1$.
+Take a fixed integer $H\ge1$, $m=Hn$. Group the prefixes
+by their low residue $y$ and a label $i$ from a set of size
+at most $P(n)$, polynomial in $n$. Write $w_{yi}$ for the
+joint mass. In each ordinary group the fresh model is the
+same for all member prefixes, with a common unit slope.
+The translation has conditional law $\rho_{yi}$.
+We require that its atoms distinguish all prefixes in
+that group. Allow exceptional groups, whose conditional
+laws of the high digits are mixtures of affine images of
+fresh laws. Assume
+\[
+  \sum_{\text{input prefixes }v}\PP(v)^q
+    +\sum_{\text{exceptional }(y,i)} w_{yi}^q
+           \le 2\cdot 3^{-(q-1)dn}.                            \tag{9}
+\]
+The bound is uniform over models and schedules.
+
+Suppose $\sigma<q-1$ and choose $0<\omega<1$ so that
+$q\omega H<q-1-\sigma$. In each ordinary group with
+$\max\rho_{yi}>3^{-\omega dm}$ choose a heaviest prefix.
+These prefixes are distinct. Separation and (9) show
+that the sum of the $q$th powers of the masses of the
+chosen groups and the exceptional groups together is
+at most $2\cdot3^{-(q-1-q\omega H)dn}$.
+Their conditional $q$-sums on the high digits are at most
+$F_m$ by convexity.
+
+In every other group the conditional high law is a
+convolution with $\rho_{yi}$. Lemma~\ref{flat} bounds its
+$q$-sum by $3^{-(\sigma+c)dm}$ for some uniform $c>0$.
+The sum of all $w_{yi}^q$ is at most $F_n$. Combining
+the labels at each low residue by the power mean gives
+\[
+ F_{n+m}\le P(n)^{q-1}\left[
+        F_n 3^{-(\sigma+c)dm}
+       +2 F_m 3^{-(q-1-q\omega H)dn}\right].
+\]
+The right side is exponentially smaller than $F_nF_m$,
+contradicting $F_{n+m}/(F_nF_m)=3^{o(n)}$.
+
+\newpage
+Thus for every fixed $q>1$, $F_n=3^{-(q-1)dn+o(n)}$.
+For a law $a$, $\max a\le Z_q(a)^{1/q}$. Take upper limits
+of normalized logarithms at fixed $q$, then let $q$ grow.
+This gives, uniformly in every model under consideration,
+\[
+                        \max a\le3^{-dn+o(n)}.                 \tag{10}
+\]
+
+\sub{Scheduled positive words}
+
+\begin{proposition}\label{tile}
+A schedule symbol fixes a set of $N$ distinct positive
+words of length $d$ with common total at most $H$.
+The symbols and the totals can vary at each position.
+At each of $n$ positions choose a word independently and
+uniformly from the prescribed set. If $N>3^d$, then
+for each $\epsilon>0$, at every sufficiently large $n$,
+for every schedule and residue $z$ modulo $3^{dn}$,
+\[
+ \#\{v:B(v)=z\bmod3^{dn}\}
+                      \le N^n\,3^{-(1-\epsilon)dn}.             \tag{11}
+\]
+Here $v$ is the concatenation of the $n$ chosen words.
+\end{proposition}
+
+\begin{proof}
+The aligned splitting follows from (3), since the total of
+the prefix is fixed by the schedule. One label suffices.
+If the low residue is $y$, the shift is the high block
+$(B(v)-y)/3^{dn}$ modulo $3^{dm}$, where $m=Hn$.
+It distinguishes all prefixes in that group. Indeed their
+cleared numerators are distinct by Lemma~\ref{words}
+and are less than $2^{Hn}3^{dn}\le3^{d(n+m)}$.
+The input $q$-sum is $N^{(1-q)n}\le3^{-(q-1)dn}$
+and there are no exceptions. Apply (10).
+\end{proof}
+
+There is no cost for the number of possible schedules
+in (11). We will fix a different schedule at each leaf,
+where it is essential that the starting index in (11)
+was chosen independently of that schedule.
+
+\newpage
+\sub{A uniform upper bound for the full tree}
+
+For each integer $K\ge5$ set
+\[
+  Z_K=\sum_{i=0}^{K-1}(3/4)^i,\qquad
+  \pi_K(e)=(3/4)^{e-1}/Z_K,\quad 1\le e\le K .
+\]
+Use independent letters with this distribution. Now $d=1$.
+Write $\mu_{K,n}$ for the law of $B(v)\bmod3^n$.
+The splitting and window arguments follow from (3).
+Since $3\le Z_K\le4$, each letter has mass at most $1/3$
+and at least $3^{-1}(3/4)^e$.
+Consequently the input $q$-sum is at most $3^{-(q-1)n}$.
+Also
+\[
+ \E_{\pi_K}(9/8)^e\le\frac{9/8}{3(1-27/32)}\le3,
+ \qquad
+ \PP(s_n>20n)\le 3^n(8/9)^{20n}\le3^{-n}.
+\]
+For each low residue label prefixes of total at most
+$20n$ by that total. Combine the remaining ones in one
+exceptional group. The number of labels is at most $20n+2$.
+Their exceptional masses have $q$-sum at most $3^{-qn}$.
+Within each ordinary group separation holds as before
+with $m=20n$. Thus (9) holds uniformly over $K$.
+
+By (10), given $u>1$ there exists $C_u<\infty$ with
+$3^n\mu_{K,n}(t)\le C_u u^n$ for all $n,K,t$.
+At horizon $k$ use $K=\max(k,5)$. A legal word with
+$n$ letters and total $s\le k$ has mass at least
+$3^{-n}(3/4)^k$. Using Lemma~\ref{words}, including the
+empty word and the final doublings, gives
+\[
+ A_k(t)\le(4/3)^k\sum_{n=0}^k3^n\mu_{K,n}(t)
+                 \le C_u(k+1)(4u/3)^k.                         \tag{12}
+\]
+Choosing $u$ arbitrarily close to one proves the upper
+bound. This finite argument needs no interchange of the
+alphabet and time limits.
+
+\newpage
+\sect{A deterministic estimate on rectangles}
+
+Let $M\ge2$ be an integer, $R\ge1$ an integer and $p=2R^2$.
+Here $p$ is a power exponent, unrelated to the modulus.
+An input is a pair in a finite Cartesian product $P\times Q$.
+Assign each row a label $i\in\{1,\ldots,M\}$, and each
+column a label $j$ in the same set. Let $P_i,Q_j$ be the
+parts. Write $S=|P||Q|$, $S_{ij}=|P_i||Q_j|$ and
+$e_{ij}=\mathbf 1_{\{i\ne j\}}$.
+
+\begin{lemma}\label{local}
+For arbitrary label maps, including maps with empty parts,
+\[
+            M S^p\ \le\ 2 M^{2p}\sum_{i,j}R^{-e_{ij}}S_{ij}^p. \tag{13}
+\]
+\end{lemma}
+\begin{proof}
+We may assume $S>0$. Put $u_i=M|P_i|/|P|$ and
+$v_i=M|Q_i|/|Q|$. Each vector sums to $M$.
+The tangent inequality $z^p\ge1+p(z-1)$ for $z\ge0$
+gives $\sum u_i^p,\sum v_i^p\ge M$.
+Write $b=1/(2R)$.
+If some $u_i>1+b$, then $u_i^p\ge1+pb\ge R$.
+Since every discount is at least $R^{-1}$,
+\[
+              \sum_{i,j}R^{-e_{ij}}(u_i v_j)^p\ge M.
+\]
+The same argument applies if some $v_i>1+b$.
+
+Otherwise $(1+b-u_i)(1+b-v_i)\ge0$ for every $i$.
+Summing gives $\sum_i u_i v_i\ge M(1-b^2)$. The diagonal
+alone contributes at least
+\[
+       \sum_i (u_i v_i)^p\ge M+p\left(\sum_i u_i v_i-M\right)
+                     \ge M(1-pb^2)=M/2 .
+\]
+Rescaling proves (13).
+\end{proof}
+
+\newpage
+\sub{Many input pairs have few mismatches}
+
+Repeat the partition for $r\ge1$ rounds. Within each child
+rectangle one may select completely new functions of the
+row and column inputs. A leaf $U$ has size $S_U$ and
+mismatch count $J_U$. The leaves form a partition of the
+original input product. Empty branches can be dropped.
+
+\begin{proposition}\label{cheap}
+Fix a positive integer $E$ and set
+\[
+           R=(8M)^E,\qquad p=2R^2 .
+\]
+If every leaf satisfies
+\[
+            S_U^{p-1}\le 2^r(S/M^{2r})^{p-1},                 \tag{14}
+\]
+then at least $S/(2(4M)^r)$ input pairs reach a leaf with
+$EJ_U\le r$.
+\end{proposition}
+\begin{proof}
+By induction on the number of rounds, (13) gives
+\[
+       M^rS^p\le(2 M^{2p})^r\sum_U R^{-J_U} S_U^p.
+\]
+Each edge multiplies its child's term by $R^{-e_{ij}}$.
+Thus the product along a branch is $R^{-J_U}$, without
+any independence condition. Use (14), cancel $S^{p-1}$
+in the nonempty case and simplify to obtain
+\[
+                    S\le (4M)^r\sum_U R^{-J_U} S_U.            \tag{15}
+\]
+Let $G$ be the total size of the affordable leaves. On the
+others $R^{-J_U}\le (8M)^{-r}$. Their undiscounted sizes
+sum to at most $S$. Hence $S\le(4M)^r G+2^{-r}S$, as
+required.
+\end{proof}
+
+The exponent $p$ can be extremely large. It is fixed before
+$r$ grows. The loss of a factor $4$ per round in (15)
+will cost a vanishing amount per letter as the packet
+length grows.
+
+\newpage
+\sect{A rectangle tree for a prescribed root}
+Fix an integer $a\ge1$. Let $\mathcal A$ be all positive
+words of length $a$ and total $4a$,
+\[
+          N=|\mathcal A|=\binom{4a-1}{a-1},\qquad
+          d=2a+2,\quad M=3^d,\quad E=2M .
+\]
+The word count follows by choosing $a-1$ of the $4a-1$
+gaps in a row of ones. We use $a$ large enough that $N>M$.
+Section 7 verifies this choice.
+
+A packet is a word of $d$ letters in inverse order,
+\[
+             \underbrace{e(u), f(u)}_{\text{reserved}}
+             \quad \underbrace{X}_{a\ \text{letters}}
+             \quad \underbrace{Y}_{a\ \text{letters}},
+                  \qquad X,Y\in\mathcal A .
+\]
+Here $0\le u<M$. Put $e(u)=2+2u$ and
+$f(u)=6+E\mathbf 1_{\{u\ne0\}}-2u$.
+Both are positive. We call $u=0$ the ordinary choice.
+Write $P_u(X,Y)$ for this packet. Its total is
+$4d+E\mathbf 1_{\{u\ne0\}}$. By (3),
+\[
+\begin{aligned}
+ C(P_u(X,Y))={}&2^{8a}(2^{f(u)}+3)\\
+      &+9\big(2^{4a} C(X)+3^a C(Y)\big).
+\end{aligned} \tag{16}
+\]
+This formula has a row term, a column term and a constant.
+At a fixed sequence of choices, all packet totals are
+independent of the inputs. Hence the same additive
+decomposition holds for the cleared numerator of any
+concatenation. In detail, appending a packet $P$ to a
+prefix $v$ in inverse order gives
+$C(vP)=2^{s(P)}C(v)+3^{|v|}C(P)$.
+
+The two inputs can be read from the full word by their
+positions, even when the sequence of choices is unknown.
+
+\newpage
+\sub{Maintaining the extra trit}
+
+For a prefix $v$ of length $n$ write
+\[
+    D_t(v)=2^{s(v)}t-C(v)-3^n .
+\]
+We call it admissible if $3^{n+1}\mid D_t(v)$, and on such
+a prefix write $q_t(v)=D_t(v)/3^{n+1}$. This condition
+keeps the source one modulo three. It is true for the
+empty prefix when $t\equiv1\pmod3$, our present assumption.
+
+For an appended packet $P$ one has
+\[
+       D_t(vP)=2^{s(P)} D_t(v)+3^n D_1(P).
+\]
+The extension is admissible exactly when
+\[
+            3\cdot2^{s(P)}q_t(v)+D_1(P)
+                                 \equiv0\pmod{3^{d+1}}.       \tag{17}
+\]
+At the ordinary packet $P_0$ the term $D_1(P_0)$ is
+divisible by three, since the first letter is even.
+Define the ordinary deficit in $\Z/M\Z$ by
+\[
+              z=2^{4d}q_t(v)+D_1(P_0)/3\pmod M .               \tag{18}
+\]
+
+\begin{lemma}\label{correction}
+There is a choice $u$ depending only on $z$ and the
+fixed parameters that makes (17) hold. For $z=0$ choose
+$u=0$. Every other choice costs exactly $E$ extra divisions.
+\end{lemma}
+\begin{proof}
+The order of $4$ modulo $3^{d+1}$ is $3^d$.
+Indeed $v_3(4^{3^j}-1)=j+1$ by induction, since cubing
+$1+3^h b$ with $3\nmid b$ and $h\ge1$ increases
+this valuation by exactly one. The order divides $3^d$
+and cannot divide $3^{d-1}$.
+Consequently $2^E\equiv1$ modulo $3^{d+1}$, and
+\[
+         \delta(u)=(4^{-u}-1)/3\pmod{3^d}
+\]
+runs through every residue exactly once. The quotient
+uses the numerator at one extra trit of precision.
+
+\newpage
+The factor $2^{s(P)}$ in (17) is unchanged modulo
+$3^{d+1}$. Since $2^{f(u)}\equiv 2^6 4^{-u}$, the increase
+in (16) is $3\cdot2^{8a+6}\delta(u)$ modulo $3^{d+1}$.
+Thus (17) holds precisely when
+\[
+                          2^{8a+6}\delta(u)=z\pmod M .
+\]
+The multiplier is a unit and $\delta(0)=0$.
+\end{proof}
+
+\sub{The label maps}
+
+Begin with all row and column inputs in
+$\mathcal A^r\times\mathcal A^r$. Suppose a nonempty
+rectangle has already used $j$ packets with a common
+schedule $u_1,\ldots,u_j$, and that all its pairs satisfy
+the extra-trit test. For each input pair $(x,y)$ in this
+rectangle compute the ordinary deficit $z(x,y)$ for
+packet $j+1$.
+
+Equation (16) and the fixed prefix totals imply that the
+cleared numerators at four corners obey the additive
+identity. Subtracting from the fixed term $2^{s(v)}t-3^n$
+preserves it. All four prefix defects are divisible by
+$3^{n+1}$, so their integer quotients obey it too.
+The same applies to the ordinary packet term in (18).
+Thus
+\[
+            z(x,y)+z(X,Y)=z(x,Y)+z(X,y).                       \tag{19}
+\]
+Fix any reference pair $(X,Y)$ in the rectangle.
+Assign the row $x$ label $z(x,Y)$ and the column $y$
+label $z(X,Y)-z(X,y)$. Their difference is exactly (18).
+All pairs in one child rectangle therefore accept the
+same choice from Lemma~\ref{correction}. Diagonal labels
+cost nothing extra. Other labels cost $E$.
+
+This proves the invariant by induction. Each leaf has a
+single schedule valid for every input in it and a total
+division count $4dr+EJ_U$. There is no need to condition
+any input law on the schedule selected by this procedure.
+
+\newpage
+\sect{The leaf estimate and the lower exponent}
+
+Fix $a$ with $N>M$. Put $R=(8M)^E$ and $p=2R^2$ as in
+Proposition~\ref{cheap}. The initial area is $S=N^{2r}$.
+Consider a nonempty leaf $P\times Q$ of the tree just built.
+
+Fix one $y\in Q$ and the common schedule of that leaf.
+For each position the column word and reserved letters
+are now fixed. There are $N$ distinct length-$d$ packets,
+one per row input letter, of the same total at most $4d+E$.
+Every $x\in P$ is an input to that scheduled code. By
+admissibility its output is $t\bmod 3^{dr}$. By
+Proposition~\ref{tile}, for any fixed $\epsilon>0$ and all
+sufficiently large $r$,
+\[
+                      |P|\le N^r M^{-(1-\epsilon)r}.
+\]
+The estimate is simultaneous over all leaves, schedules,
+choices of $y$ and targets. Fixing one row instead gives
+the same bound on $|Q|$. Consequently
+\[
+     S_U^{p-1}\le (S/M^{2r})^{p-1}(M^{2\epsilon(p-1)})^r.
+\]
+Choose $\epsilon>0$ so that $M^{2\epsilon(p-1)}\le2$.
+This is (14). Its threshold may depend on $a$ but is
+independent of the target.
+
+At least $N^{2r}/(2(4M)^r)$ input pairs now have a valid
+word of total at most $(4d+1)r$. Fill the budget by inverse
+doublings. Distinct input pairs give distinct words, even
+across different schedules, and distinct words at this
+horizon give distinct sources by Lemma~\ref{words}. The extra
+trit ensures that the final source is prime to three. Thus
+\[
+       A^*_{(4d+1)r}(t)\ge \frac{N^{2r}}{2(4M)^r}
+                     \qquad(t\equiv1\bmod3).                  \tag{20}
+\]
+
+\newpage
+\sub{All unit roots and all times}
+
+If $t\equiv2\pmod3$, first take the inverse doubling to
+$2t\equiv1\pmod3$. For an arbitrary root, doubling each
+source injects the pruned level $k$ into the pruned level
+$k+1$. Hence for all sufficiently large $r$ we have
+\[
+       A^*_{(4d+1)r+1}(t)\ge \frac12
+                     \left(\frac{N^2}{4M}\right)^r
+                     \qquad(3\nmid t).                          \tag{21}
+\]
+Neither the target nor its size enters the threshold.
+
+We verify the size of the alphabet without an asymptotic
+factorial formula. The largest term of
+$(1+3)^{4a}$ occurs at the index $a$ of the powers of one,
+by the ratio of successive terms. Since
+$\binom{4a}a=4\binom{4a-1}{a-1}$,
+\[
+  4N\,3^{3a}\le4^{4a}\le(4a+1)\,4N\,3^{3a},
+  \qquad
+  \frac{(256/27)^a}{20a}\le N\le\frac{(256/27)^a}4.
+\]
+It follows that $N>M=9\cdot9^a$ for all sufficiently large
+$a$, since $256>243$. In addition
+\[
+       \lim_{a\to\infty}\frac{2\log N-\log(4M)}{4d+1}
+           =\frac{2\log(256/27)-2}{8}=\log(4/3).
+\]
+For any $1<b<4/3$, choose a fixed $a$ for which the ratio
+exceeds $\log b$ and $N>M$. For arbitrary large $k$ put
+$r=\lfloor(k-1)/(4d+1)\rfloor$. Monotonicity and (21)
+give $A_k^*(t)\ge b^k$ eventually, uniformly in $t$.
+Indeed the bounded remainder and factor $1/2$ are absorbed
+by the strict gap in the exponent. Smaller positive $b$
+follow by comparison. Together with (12) this proves the
+exponential bounds in Theorem~\ref{main}.
+
+\newpage
+\sect{Integer roots and formal statements}
+
+The word argument applies to signed integers. In the
+formalization the initial count is over natural numbers.
+We give the transfer explicitly. For $x\in\Z$ set
+$Q_k(x)=\#\{0\le i<k:T^i(x)\text{ odd}\}$. Induction on
+$k$ gives for every $h\in\Z$
+\[
+\begin{aligned}
+ Q_k(x+2^k h)&=Q_k(x),\\
+ T^k(x+2^k h)&=T^k(x)+3^{Q_k(x)}h .
+\end{aligned}
+\]
+The first parity is unchanged. One step halves the
+perturbation and multiplies it by three precisely on the
+odd branch. It follows that
+\[
+          x\longmapsto x+2^k3^{k+1-Q_k(x)}h
+\]
+maps the sources of $t$ bijectively to the sources of
+$t+3^{k+1}h$. Using $-h$ gives the inverse. The shift
+preserves the source modulo three because $Q_k(x)\le k$.
+Both counts are periodic in the target modulo $3^{k+1}$,
+so the extrema in (2) are attained.
+
+The bound $|x|\le2|T(x)|$ implies $|x|\le2^k|t|$
+at depth $k$. For a nonnegative root the signed sources
+are all nonnegative. This proves agreement with the natural
+counts, and periodicity transfers the estimates to all
+signed roots. Taking $k$th roots in (1) gives the uniform
+limits, hence the fixed-target and two extremal limits.
+
+\sub{Reading the certificate}
+The file \texttt{Ternary/Statement.lean} defines the map
+using integer parity, the two counts by the cardinalities
+of subsets of $\Z$, and the extrema by the infimum and
+supremum over all integer unit targets. It proves finiteness
+and attainment. At every $\epsilon>0$ one $k_0$ works
+for every $k\ge k_0$ and every root prime to three.
+There is no dependence on the size or period of the target.
+
+\newpage
+\sub{Proof map}
+
+The following names are file stems in the companion
+\texttt{Ternary} library. The entry statements are
+\texttt{ApplegateLagarias.uniform},
+\texttt{ApplegateLagarias.conjecture\_B} and
+\texttt{ApplegateLagarias.conjecture\_C}.
+
+\medskip
+{\small
+\renewcommand{\arraystretch}{1.20}
+\noindent\begin{tabular}{@{}p{0.32\linewidth}p{0.64\linewidth}@{}}
+\hline
+\textbf{Mathematical step} & \textbf{Lean modules}\\
+\hline
+Word identities and tests & Words, Paths, Digits, Shortcut, Enumeration, Pruned\\
+Convolution bound & Gibbs, Rigidity, Prefix, Windows, Flattening, Envelope\\
+Fixed schedules & ScheduledCode, ScheduleWindows, ScheduleGain, SchedulePeak, TileSchedule\\
+Upper estimate & Geometric, GeometricGrouping, GeometricEnvelope, GeometricPeak, GeometricCount\\
+Discounted partitions & Discount, Rectangle, Affordable\\
+Admissible leaves & Packet, Residual, Trial, Assemble, Labels, LiveTree\\
+Uniform lower estimate & LeafCap, BlockCount, Growth, UniformLower\\
+Signed roots and limits & IntegerTree, IntegerRates, Extrema, Results, Statement\\
+\hline
+\end{tabular}}
+
+\medskip
+The Lean proof of the convolution estimate uses a sum
+of overlapping windows. The offset argument in Section 3
+gives the same consequence. The code derives its uniform
+rates by improving an eventual exponent, avoiding any
+attainment assumption on schedules. The finite lower bound
+(21) is \texttt{Ternary.Clock.block\_bound}. The top-level
+statements require no analytic or combinatorial hypotheses.
+
+No external result on ternary mixing is used. This text
+and the formalization are intended for independent review.
+The formal results concern inverse-tree growth. Questions
+about convergence of individual forward orbits remain.
+
+\begin{thebibliography}{9}
+\bibitem{al}
+D. Applegate and J. C. Lagarias.
+\href{https://websites.umich.edu/lagarias/doc/applegateI.pdf}
+{Density bounds for the $3x+1$ problem. I. Tree-search method}.
+\emph{Math. Comp.} \textbf{64} (1995), 411--426.
+See (1.4)--(1.5), (2.1), (2.9)--(2.12), Conjectures B and C
+and the stronger Conjecture C$'$.
+\end{thebibliography}
+\end{document}
