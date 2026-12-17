@@ -1,5 +1,9 @@
 # Uniform Growth of Collatz Inverse Trees (Lean 4)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25312361.svg)](https://doi.org/10.5281/zenodo.25312361)
+[![Verify Lean 4 Proof & Checks](https://github.com/singletaps/collatz-inverse-tree-growth/actions/workflows/verify.yml/badge.svg)](https://github.com/singletaps/collatz-inverse-tree-growth/actions/workflows/verify.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 **Complete end-to-end Lean 4 formalization (`v4.36.0` / Mathlib `v4.36.0`) and mathematical manuscript proving uniform $(4/3)^{k+o(k)}$ growth of full and pruned Collatz inverse trees across all integer targets $t \not\equiv 0 \pmod 3$.**
 
 This establishes the exponential growth assertions of **Conjectures B and C** of D. Applegate and J. C. Lagarias, *"Density Bounds for the $3x+1$ Problem. I. Tree-Search Method"* (*Mathematics of Computation*, 64(209):411–426, 1995).

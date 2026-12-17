@@ -3,6 +3,7 @@ message: "If you use or reference this proof or Lean 4 formalization, please cit
 type: software
 title: "Uniform Growth of Collatz Inverse Trees: Lean 4 Formalization of Applegate–Lagarias Conjectures B and C"
 version: "1.0.0"
+doi: "10.5281/zenodo.25312361"
 date-released: "2026-12-17"
 license: MIT
 repository-code: "https://github.com/singletaps/collatz-inverse-tree-growth"
